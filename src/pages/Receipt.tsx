@@ -1,5 +1,6 @@
 import { ImgLogo2 } from '@/assets';
 import { AddServiceDialog } from '@/components/AddCustomerDialog';
+import { AlertDialog } from '@/components/AlertDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -14,6 +15,7 @@ import {
 } from '@/types/customer';
 import type { ServiceProps } from '@/types/service';
 import { dayNames, monthNames } from '@/utils/array';
+import { ServiceType } from '@/utils/enum';
 import { formatCurrency } from '@/utils/formatter';
 import { REGEX_NUMBER_DECIMAL } from '@/utils/regex';
 import { Select } from '@radix-ui/react-select';
@@ -89,7 +91,7 @@ const DEFAULT_SERVICES = [
     show: false,
     options: ['3000', '4500', '5000'],
   },
-  { name: 'Ongkir', quantity: 0, price: 2000, type: 0, show: false },
+  { name: 'Ongkir', quantity: 0, price: 2000, type: 0, show: false, options: ['2000', '3000'] },
 ];
 
 const Receipt = () => {
@@ -101,6 +103,7 @@ const Receipt = () => {
   const [discount, setDiscount] = useState('0');
   const [discountType, setDiscountType] = useState<DiscountType>('flat');
   const [interChoice, setInterChoice] = useState<InterChoiceType>('tomorrow');
+  const [openAlert, setOpenAlert] = useState(false);
 
   const calculateSubtotal = () => {
     return services.reduce(
@@ -133,9 +136,16 @@ const Receipt = () => {
     if (!hasValue) {
       alert('Must be input one');
       return;
-    }
+    } else {
+      const s = services.filter((item) => Number(item.quantity || 0) > 0);
+      const otherServices = s.filter((item) => item.type === ServiceType.Other);
 
-    share();
+      if (!otherServices.length && s.length > 0) {
+        setOpenAlert(true);
+      } else {
+        share();
+      }
+    }
   };
 
   const share = async () => {
@@ -213,6 +223,44 @@ Terimakasih banyak🙏😊`;
     }
 
     return disc;
+  };
+
+  const onAddShippingCost = () => {
+    const newServices = [...services];
+    const shippingCostIndex = newServices.findIndex((item) => item.name === 'Ongkir');
+    let price: number = 0;
+
+    const totalQty = services.reduce((total, item) => {
+      if (item.type === ServiceType.Iron || item.type === ServiceType.Wash) {
+        return total + Number(item.quantity);
+      }
+
+      return total;
+    }, 0);
+
+    if (totalQty < 2) {
+      price = 3000;
+    } else if (totalQty < 3) {
+      price = 2000;
+    }
+
+    if (shippingCostIndex !== -1) {
+      newServices[shippingCostIndex].quantity = 1;
+      newServices[shippingCostIndex].show = true;
+      newServices[shippingCostIndex].price = price;
+    } else {
+      newServices.push({
+        name: 'Ongkir',
+        quantity: 1,
+        price,
+        type: 0,
+        show: true,
+        options: ['2000', '3000'],
+      });
+    }
+
+    setServices(newServices);
+    setOpenAlert(false);
   };
 
   const handleAddCustomer = (data: Omit<ServiceProps, 'id' | 'createdAt'>) => {
@@ -536,6 +584,20 @@ Terimakasih banyak🙏😊`;
       >
         <Share2 className="w-2 h-auto" />
       </Button>
+
+      {openAlert && (
+        <AlertDialog
+          open={openAlert}
+          title="Pesanan Kurang dari 3 Kg"
+          description="Pesanan Anda belum mencapai minimum 3 kg. Apakah Anda ingin menambahkan biaya ongkir?"
+          onConfirm={onAddShippingCost}
+          onCancel={() => setOpenAlert(false)}
+          onNext={() => {
+            setOpenAlert(false);
+            share();
+          }}
+        />
+      )}
     </div>
   );
 };
