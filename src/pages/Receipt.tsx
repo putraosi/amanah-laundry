@@ -137,10 +137,18 @@ const Receipt = () => {
       alert('Must be input one');
       return;
     } else {
-      const s = services.filter((item) => Number(item.quantity || 0) > 0);
-      const otherServices = s.filter((item) => item.type === ServiceType.Other);
+      const totalQty = services.reduce((total, item) => {
+        if (
+          item.type === ServiceType.Iron ||
+          (item.type === ServiceType.Wash && Number(item.quantity || 0) > 0)
+        ) {
+          return total + Number(item.quantity);
+        }
 
-      if (!otherServices.length && s.length > 0) {
+        return total;
+      }, 0);
+
+      if (totalQty < 3) {
         setOpenAlert(true);
       } else {
         share();
@@ -231,7 +239,10 @@ Terimakasih banyak🙏😊`;
     let price: number = 0;
 
     const totalQty = services.reduce((total, item) => {
-      if (item.type === ServiceType.Iron || item.type === ServiceType.Wash) {
+      if (
+        item.type === ServiceType.Iron ||
+        (item.type === ServiceType.Wash && Number(item.quantity || 0) > 0)
+      ) {
         return total + Number(item.quantity);
       }
 
