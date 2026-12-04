@@ -136,23 +136,28 @@ const Receipt = () => {
     if (!hasValue) {
       alert('Must be input one');
       return;
-    } else {
-      const totalQty = services.reduce((total, item) => {
-        if (
-          item.type === ServiceType.Iron ||
-          (item.type === ServiceType.Wash && Number(item.quantity || 0) > 0)
-        ) {
-          return total + Number(item.quantity);
-        }
+    }
 
-        return total;
-      }, 0);
-
-      if (totalQty < 3) {
-        setOpenAlert(true);
-      } else {
-        share();
+    const totalQty = services.reduce((total, item) => {
+      if (
+        item.type === ServiceType.Iron ||
+        (item.type === ServiceType.Wash && Number(item.quantity || 0) > 0)
+      ) {
+        return total + Number(item.quantity);
       }
+
+      return total;
+    }, 0);
+
+    // Cek apakah ada service aktif dengan name "Ongkir" atau type === 0
+    const hasOngkirOrTypeZero = services.some(
+      (item) => Number(item.quantity || 0) > 0 && (item.name === 'Ongkir' || item.type === 0)
+    );
+
+    if (totalQty < 3 && !hasOngkirOrTypeZero) {
+      setOpenAlert(true);
+    } else {
+      share();
     }
   };
 
